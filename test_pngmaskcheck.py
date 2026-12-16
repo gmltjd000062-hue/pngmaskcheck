@@ -217,6 +217,24 @@ class PngMaskCheckTests(unittest.TestCase):
         for field in ("outside_mae", "max_delta", "outside_bbox", "first_difference"):
             self.assertIsNone(report[field], field)
 
+    def test_first_end_chunk_must_finish_the_file(self):
+        self.write_png(self.master, "L", (1, 1), [0])
+        data = self.master.read_bytes()
+        for suffix in (data, data[-12:], b"extra" + data[-12:]):
+            with self.subTest(trailing_bytes=len(suffix)):
+                self.candidate.write_bytes(data + suffix)
+                self.assert_invalid()
+
+    def test_marker_inside_chunk_data_is_not_a_file_boundary(self):
+        self.write_png(self.master, "L", (1, 1), [0])
+        data = self.master.read_bytes()
+        payload = data[-12:]
+        kind = b"vpAg"
+        chunk = struct.pack(">I", len(payload)) + kind + payload
+        chunk += struct.pack(">I", zlib.crc32(kind + payload))
+        self.candidate.write_bytes(data[:-12] + chunk + data[-12:])
+        self.assertEqual(self.result(0)["outside_changed"], 0)
+
     def test_bad_candidates_are_rejected(self):
         self.write_png(self.master, "L", (2, 2), [0] * 4)
         for name, mode, size, pixel in (

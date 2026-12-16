@@ -1,6 +1,6 @@
 # pngmaskcheck
 
-[한국어 사용법](README.ko.md) · [Runnable example](example.py) · [MIT license](LICENSE)
+[한국어 사용법](README.ko.md) · [Runnable example](example.py) · [Test results](VALIDATION.md) · [MIT license](LICENSE)
 
 Did a small retouch change anything outside the selection? Compare the original
 PNG with the exported version and locate the first unexpected pixel. The check
@@ -11,7 +11,9 @@ values underneath fully transparent pixels. Both count as changes here.
 
 ## Try it in a minute
 
-Use Python 3.10 or newer in a virtual environment. From a terminal, run
+Use Python 3.10 or newer in a virtual environment. You can download the
+[latest source ZIP](https://github.com/gmltjd000062-hue/pngmaskcheck/releases/latest),
+extract it and run the last two commands in the extracted folder. With Git, run
 
 ```sh
 git clone https://github.com/gmltjd000062-hue/pngmaskcheck.git
@@ -99,9 +101,16 @@ Use `dataclasses.asdict(result)` to serialize it.
   are rejected. Coordinates refer to the stored raster, before any display
   rotation or color management. All comparisons use decoded sample values.
 
-## Development
+## Testing and contributing
 
-Run `python -m unittest -v` from the checkout. The tests use temporary numeric
-fixtures, including a 16-bit RGB sample whose low bit could disappear during
-conversion. To report a discrepancy, include your Python and Pillow versions,
-the command, the expected result and a small reproducible test case.
+Run `python -m unittest -v` from the checkout. The [test notes](VALIDATION.md)
+explain how to repeat the 200 comparisons with direct per-channel arithmetic.
+
+For a discrepancy, [open an issue](https://github.com/gmltjd000062-hue/pngmaskcheck/issues)
+with your Python and Pillow versions, the command, expected result and actual
+exit code. A minimal example using numeric samples like [example.py](example.py)
+lets others reproduce a problem while keeping your artwork private.
+
+For a change to the comparison logic, include a test that demonstrates the
+problem and run the full suite. Document any changes to the JSON fields,
+coordinate conventions or exit codes in both guides.

@@ -1,12 +1,12 @@
 # pngmaskcheck 사용법
 
-[English](README.md) · [실행 예제](example.py) · [MIT 라이선스](LICENSE)
+[English](README.md) · [실행 예제](example.py) · [검증 결과](VALIDATION.md) · [MIT 라이선스](LICENSE)
 
 포스터의 날짜만 고쳤는데 주변 사진이나 투명한 테두리까지 달라졌는지 확인할 때 쓰는 도구입니다. 원본과 수정본을 읽어 편집을 허용한 영역 밖에서 바뀐 픽셀 수와 첫 위치를 알려줍니다. 파일은 컴퓨터 안에서만 읽고 검사합니다.
 
 ## 설치와 첫 실행
 
-Python 3.10 이상이 필요합니다. 가상 환경에서 아래 명령을 실행하세요.
+Python 3.10 이상이 필요합니다. [최신 배포판](https://github.com/gmltjd000062-hue/pngmaskcheck/releases/latest) 아래의 **Source code (zip)**을 받아 압축을 풀었다면 해당 폴더에서 마지막 두 줄만 실행하세요. Git을 사용한다면 가상 환경에서 아래 네 줄을 실행하세요.
 
 ```sh
 git clone https://github.com/gmltjd000062-hue/pngmaskcheck.git
@@ -61,3 +61,9 @@ pngmaskcheck "원본.png" "최종.png" -m "날짜.png" -m "로고.png" --json > 
 원본과 수정본은 가로·세로 크기와 색상 모드가 같은 8비트 단일 PNG여야 합니다. 회색조, 회색조와 알파, RGB, RGBA를 지원합니다. 마스크는 알파가 없는 1비트 또는 8비트 회색조 PNG를 사용합니다. 팔레트, 특정 색을 투명하게 처리하는 방식, 애니메이션, 16비트 이미지는 입력 오류로 처리합니다.
 
 색상 관리나 표시 방향 변환을 적용하기 전의 픽셀을 비교합니다. 완전히 투명한 픽셀에 저장된 RGB 값과 알파값도 검사합니다. 테스트는 프로젝트 폴더에서 `python -m unittest -v`로 실행할 수 있습니다.
+
+## 오류를 발견했을 때
+
+[이슈 게시판](https://github.com/gmltjd000062-hue/pngmaskcheck/issues)에 Python과 Pillow 버전, 실행한 명령, 예상 결과와 실제 종료 코드를 적어 주세요. 원본 사진을 공개하기 어려우면 [예제](example.py)처럼 작은 숫자 배열로 같은 현상을 보여 주시면 됩니다. 경로에 들어 있는 개인 정보는 지워 주세요.
+
+비교 방식을 수정할 때는 문제를 재현하는 테스트를 추가하고 전체 테스트를 실행해 주세요. JSON 항목이나 좌표 기준, 종료 코드가 달라지면 한국어와 영어 사용법도 함께 수정해 주세요.

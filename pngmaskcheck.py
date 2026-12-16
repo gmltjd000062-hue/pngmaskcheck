@@ -37,6 +37,21 @@ class Report:
     first_difference: tuple[int, int] | None
 
 
+def _has_final_iend(data: bytes) -> bool:
+    """Follow chunk lengths so a marker inside a payload cannot end the file."""
+    offset = 8  # Skip the PNG signature checked by Pillow.
+    while offset + 12 <= len(data):
+        length = int.from_bytes(data[offset : offset + 4], "big")
+        if data[offset + 4 : offset + 8] == b"IEND":
+            return (
+                length == 0
+                and offset + 12 == len(data)
+                and data[offset + 8 :] == b"\xaeB\x60\x82"
+            )
+        offset += length + 12  # Length, type, payload and CRC.
+    return False
+
+
 def _read_png(path: Path, *, mask: bool = False) -> tuple[Image.Image, str]:
     """Verify and decode the same snapshot that we hash."""
     try:
@@ -56,8 +71,8 @@ def _read_png(path: Path, *, mask: bool = False) -> tuple[Image.Image, str]:
                 raise InputError(f"{path}: expected an 8-bit L, LA, RGB or RGBA PNG")
             image.verify()
 
-        # verify() stops at the IEND header. Require its length and CRC too.
-        if not data.endswith(b"\x00\x00\x00\x00IEND\xaeB\x60\x82"):
+        # Pillow verifies up to the first IEND header, even with another PNG after it.
+        if not _has_final_iend(data):
             raise InputError(f"{path}: invalid PNG end marker or trailing bytes")
         with Image.open(io.BytesIO(data), formats=["PNG"]) as image:
             image.load()
