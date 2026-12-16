@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pngmaskcheck"
-version = "0.1.1"
-description = "Check that PNG edits stay inside allowed masks, including alpha and hidden RGB."
+version = "0.2.0"
+description = "Verify masked PNG edits locally or locate unexpected changes from two compact receipts."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -13,15 +13,19 @@ requires-python = ">=3.10"
 dependencies = ["Pillow>=11.3"]
 keywords = ["png", "image-diff", "mask", "rgba", "quality-assurance"]
 
+[project.optional-dependencies]
+fast = ["numpy>=1.24"]
+
 [project.scripts]
 pngmaskcheck = "pngmaskcheck:main"
+pngmaskcheck-receipt = "pngmaskcheck_review:main"
 
 [project.urls]
 Repository = "https://github.com/gmltjd000062-hue/pngmaskcheck"
 Issues = "https://github.com/gmltjd000062-hue/pngmaskcheck/issues"
 
 [tool.setuptools]
-py-modules = ["pngmaskcheck"]
+py-modules = ["pngmaskcheck", "pngmaskcheck_receipt", "pngmaskcheck_review", "pngmaskcheck_fast"]
 
 [tool.ruff]
 line-length = 96

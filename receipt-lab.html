@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Receipt Lab · pngmaskcheck</title>
+<style>
+:root {
+  --ink: #142a2c;
+  --muted: #4a6466;
+  --paper: #f5f6f2;
+  --line: #cbd6d2;
+  --teal: #09665b;
+  --signal: #b9f493;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-family: Inter, "Segoe UI", "Malgun Gothic", sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  font-size: 15px;
+}
+* { box-sizing: border-box }
+body { margin: 0; word-break: keep-all }
+button, input { font: inherit }
+button {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: inherit;
+  border-radius: 7px;
+  padding: 10px 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+button:hover { background: #e5eee8 }
+button:focus-visible, input:focus-visible, summary:focus-visible {
+  outline: 3px solid #de8736;
+  outline-offset: 3px;
+}
+button:disabled { cursor: default; opacity: .55 }
+button.primary { background: var(--ink); color: white; border-color: var(--ink) }
+button.primary:hover { background: var(--teal) }
+[hidden] { display: none !important }
+.wrap { max-width: 1260px; margin: auto; padding: 0 clamp(17px, 4.4vw, 60px) }
+header { border-bottom: 1px solid var(--line) }
+.bar, .actions, .brand, .chart-head, .summary, .row, .facts, footer, .switch {
+  display: flex;
+  align-items: center;
+}
+.bar, .chart-head, .summary, .row, .facts, footer { justify-content: space-between }
+.bar { min-height: 71px; gap: 16px }
+.brand { font-size: 20px; font-weight: 700; letter-spacing: -.9px; gap: 11px }
+.brand small { color: var(--muted); font: 14px var(--mono); letter-spacing: -.3px }
+.mark {
+  width: 26px; height: 26px;
+  display: grid; grid-template-columns: repeat(3,1fr); gap: 2px;
+  transform: rotate(-12deg);
+}
+.mark i { background: var(--ink); border-radius: 1px }
+.mark i:nth-child(3) { transform: translate(3px, -3px); background: #50b888 }
+.mark i:nth-child(5) { background: transparent }
+.actions { gap: 10px }
+.actions button { font-size: 14px }
+.intro { padding: 32px 0 23px }
+h1 { margin: 0; font-size: clamp(27px, 3.2vw, 43px); letter-spacing: -.052em; line-height: 1.22 }
+p { line-height: 1.6; margin: 8px 0 0; color: var(--muted) }
+.cases { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px }
+.cases button { line-height: 1.35; font-size: 14px; padding: 9px 15px; border-radius: 24px }
+.cases [aria-pressed="true"] { background: var(--teal); color: white; border-color: var(--teal) }
+main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 32%); gap: 16px }
+figure, article { margin: 0; border-radius: 16px; min-width: 0; overflow: hidden }
+figure { background: #0b2428; color: #f1faf6; padding: 21px 23px 16px }
+.chart-head { gap: 8px; flex-wrap: wrap }
+.chart-head strong { font-size: 16px; letter-spacing: -.035em }
+.switch { border-radius: 8px; padding: 3px; background: #17383c; gap: 3px }
+.switch button { color: #bdd0cd; font-size: 13px; border: none; padding: 7px 12px; border-radius: 6px }
+.switch button:hover { background: #275052 }
+.switch button[aria-pressed="true"] { background: #dff6ed; color: #102f32 }
+canvas { width: 100%; height: clamp(286px, 26vw, 355px); display: block; margin: 13px 0 8px }
+figcaption { border-top: 1px solid #29484c; padding-top: 13px; font: 13px/1.55 var(--mono); color: #bccecd }
+article { background: #fff; border: 1px solid var(--line); padding: 23px; display: flex; flex-direction: column }
+.summary { gap: 12px; color: var(--teal); font: 600 12px var(--mono); letter-spacing: .06em; text-transform: uppercase }
+.summary span:last-child { color: var(--muted); letter-spacing: 0 }
+h2 { font-size: 27px; line-height: 1.22; letter-spacing: -.05em; margin: 12px 0 0 }
+#detail { font-size: 14px; margin-bottom: 15px }
+#points { max-height: 204px; overflow: auto; padding: 2px; margin: 4px -2px 10px; scrollbar-width: thin }
+.point { border: 1px solid transparent; border-radius: 6px; padding: 10px 8px; width: 100%; font: 14px var(--mono); gap: 10px }
+.point:hover, .point[aria-pressed=true] { background: #edf5ef; border-color: #c2decb }
+.point:focus-visible { outline-offset: -2px }
+.point i { display:inline-block; width: 11px; height: 11px; margin-right: 9px; border: 1px solid #28464055; border-radius: 50% }
+.point small { font-size: 12px; color: var(--muted) }
+#resolve { background: var(--signal); color: var(--ink); width: 100%; border: 0; margin-bottom: 13px }
+#resolve:hover { background: #a3e77b }
+.facts { border-top: 1px solid #e1e7e3; padding-top: 12px; margin-top: auto; gap: 16px; flex-wrap: wrap }
+.facts small { display: block; color: var(--muted); font-size: 12px; margin-bottom: 5px }
+.facts b { font: 600 14px var(--mono) }
+footer { margin: 16px 0 24px; gap: 12px; color: var(--muted); font-size: 13px; flex-wrap: wrap }
+footer button { font-size: 13px; padding: 8px 12px }
+details { border-top: 1px solid var(--line); margin-bottom: 40px; padding: 17px 0 }
+summary { cursor: pointer; font-weight: 600 }
+details p { max-width: 890px; font-size: 14px }
+dialog { color: var(--ink); background: white; padding: 25px; width: min(530px,94vw); border: 1px solid var(--line); border-radius: 16px }
+dialog::backdrop { background: #0a232a91 }
+dialog h2 { margin: 0; font-size: 24px }
+dialog p { font-size: 14px }
+label { display: block; margin-top: 18px; font-weight: 600; font-size: 14px }
+input { display: block; margin-top: 6px; width: 100%; padding: 9px 8px; border: 1px solid var(--line); border-radius: 6px }
+dialog .actions { margin-top: 21px; justify-content: flex-end }
+[role=alert] { color: #a0391e; font-weight: 600 }
+@media (max-width: 860px) {
+  main { grid-template-columns: 1fr }
+  article { padding: 20px }
+  canvas { height: 325px }
+  .bar { min-height: 63px }
+  .brand small { display: none }
+  .intro { padding: 24px 0 18px }
+}
+@media (max-width: 520px) {
+  .mark { width: 20px; height: 20px }
+  .brand { font-size: 16px; gap: 7px }
+  .actions { gap: 6px }
+  .actions button { padding: 9px; font-size: 12px }
+  .bar { gap: 7px }
+  h1 { font-size: 26px }
+  p { font-size: 14px }
+  .cases { gap: 5px }
+  .cases button { padding: 8px 10px; font-size: 13px }
+  .chart-head strong { font-size: 14px }
+  .switch button { padding: 7px 9px; font-size: 12px }
+  figure { padding: 15px 12px }
+  canvas { height: 280px; margin-top: 8px }
+  figcaption { font-size: 12px }
+  h2 { font-size: 24px }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      pngmaskcheck <small>/ Receipt Lab</small>
+    </div>
+    <div class="actions">
+      <button id="lang">한국어</button>
+      <button id="open" class="primary" data-ko="기록 열기">Open receipts</button>
+    </div>
+  </div>
+</header>
+<div class="wrap">
+  <section class="intro">
+    <h1 data-ko="원본 없이 변경 위치 찾기">Locate changes without the images</h1>
+    <p id="subtitle"></p>
+  </section>
+  <nav id="cases" class="cases" aria-label="Sample experiments"></nav>
+  <main id="review" hidden>
+    <figure>
+      <div class="chart-head">
+        <strong id="chart-title"></strong>
+        <div class="switch">
+          <button id="buckets" aria-pressed="true" data-ko="검사 신호">Buckets</button>
+          <button id="map" aria-pressed="false" data-ko="좌표 지도">Pixel map</button>
+        </div>
+      </div>
+      <canvas id="plot" role="img" aria-describedby="explain"></canvas>
+      <figcaption id="explain"></figcaption>
+    </figure>
+    <article>
+      <div class="summary"><span id="label"></span><span id="size"></span></div>
+      <h2 id="verdict" aria-live="polite"></h2>
+      <p id="detail"></p>
+      <button id="resolve" hidden></button>
+      <div id="points"></div>
+      <div class="facts">
+        <div><small data-ko="보호 픽셀">Protected pixels</small><b id="protected"></b></div>
+        <div><small data-ko="변경 채널">Changed channels</small><b id="channels"></b></div>
+      </div>
+    </article>
+  </main>
+  <p id="error" role="alert"></p>
+  <footer>
+    <span id="footnote"></span>
+    <button id="save" hidden data-ko="결과 JSON 저장">Save report as JSON</button>
+  </footer>
+  <details>
+    <summary data-ko="검사 원리와 한계">How to read the evidence</summary>
+    <p data-ko="좌표마다 21개 검사 열에서 한 칸씩 고릅니다. 그중 하나라도 일치하면 해당 좌표는 변경 후보에서 빠집니다. 남은 후보 중 한 좌표만 설명할 수 있는 칸이 있으면 그 좌표의 변경이 확정됩니다. 목록에서 좌표를 선택해 근거를 보세요.">Each position maps to one bucket in each of 21 columns. A match in any of them rules that position out. A changed bucket with only one surviving candidate establishes that position. Select a coordinate to inspect its evidence.</p>
+    <p data-ko="두 기록을 같은 작업 키와 마스크로 정확히 만든 경우를 가정합니다. 보호 영역의 변경 네 곳까지 찾을 수 있고, 그 이상은 근거가 충분할 때만 표시합니다. 모호한 경우에는 양쪽이 보낸 추가 응답으로 확인할 수 있습니다.">Both holders must use the same job key and mask and generate their records honestly. Up to four changed pixels can be localized assuming matching digests imply equal samples. Larger sets require sufficient evidence. Some ambiguities can be resolved by two supplementary answers.</p>
+    <p data-ko="기록에서 이미지 크기, 변경 신호와 일부 위치를 추론할 수 있습니다. 작성자 신원과 원본의 진위는 별도로 확인해야 합니다.">Receipts reveal dimensions, change patterns and potentially locations. The identity of a producer and the origin of an image need separate verification.</p>
+  </details>
+</div>
+<dialog id="picker">
+  <h2 data-ko="비교할 기록 선택">Choose the records to compare</h2>
+  <p data-ko="이미지와 키는 각 작업자가 보관하세요. 이 창에서는 기록 파일만 읽습니다.">Keep the PNGs and job key with the image holders. This viewer reads only the records.</p>
+  <label><span data-ko="원본 기록">Original receipt</span> · .pmc<input type="file" id="first" accept=".pmc"></label>
+  <label><span data-ko="수정본 기록">Edited receipt</span> · .pmc<input type="file" id="second" accept=".pmc"></label>
+  <label><span data-ko="원본 측 응답 (선택)">Original answer (optional)</span> · .pma<input type="file" id="answer1" accept=".pma"></label>
+  <label><span data-ko="수정본 측 응답 (선택)">Edited answer (optional)</span> · .pma<input type="file" id="answer2" accept=".pma"></label>
+  <p role="alert" id="file-error"></p>
+  <div class="actions">
+    <button id="cancel" data-ko="취소">Cancel</button>
+    <button id="compare" class="primary" data-ko="두 기록 비교">Compare records</button>
+  </div>
+</dialog>
+<script src="receipt-codec.js"></script>
+<script id="samples" type="application/json">{}</script>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+const samples = JSON.parse(el("samples").textContent);
+const named = {
+  four: ["Four points", "네 점"],
+  four_16k: ["16K corners", "16K 네 모서리"],
+  allowed: ["Inside mask", "허용 영역만"],
+  scratch: ["24 px scratch", "24픽셀 선"],
+  grid: ["48 points", "48점 배열"],
+  ambiguous: ["Five changes", "다섯 점"],
+  ambiguous_plus_origin: ["Six changes", "여섯 점"]
+};
+const colors = ["#adf399","#70ccff","#ffb276","#ed95ca","#c5a4ff","#fff393"];
+const number = n => n.toLocaleString("en-US");
+const palette = i => colors[i % colors.length];
+let ko = navigator.language.toLowerCase().startsWith("ko");
+const say = (en, kr) => ko ? kr : en;
+let result = null;
+let scene = "";
+let selected = -1;
+let mapMode = false;
+let requestId = 0;
+
+function redrawText() {
+  document.documentElement.lang = ko ? "ko" : "en";
+  el("lang").textContent = ko ? "English" : "한국어";
+  for (const item of document.querySelectorAll("[data-ko]")) {
+    item.dataset.en ??= item.textContent;
+    item.textContent = say(item.dataset.en, item.dataset.ko);
+  }
+  el("cases").replaceChildren();
+  for (const [id, label] of Object.entries(named)) {
+    if (!samples[id]) continue;
+    const button = document.createElement("button");
+    button.textContent = say(...label);
+    button.setAttribute("aria-pressed", String(scene === id));
+    button.onclick = () => example(id, false);
+    el("cases").append(button);
+  }
+  el("subtitle").textContent = say(
+    "Compare two 7,880-byte records locally. The images, mask and job key stay with their holders.",
+    "각각 7,880바이트인 두 기록을 기기 안에서 비교합니다. 검수에 원본 이미지, 마스크, 작업 키가 필요하지 않습니다."
+  );
+  if (!result) {
+    el("footnote").textContent = say("Open two PMCR1 records to begin.", "PMCR1 기록 두 개를 열어 시작하세요.");
+    return;
+  }
+  const n = result.coordinates.length;
+  const resolution = result.width === 15360 ? "16K" : "8K";
+  el("label").textContent = scene ? resolution + say(" experiment", " 실험") : say("Local pair", "내 기록");
+  el("size").textContent = result.width + " × " + result.height + " " + result.mode;
+  el("protected").textContent = number(result.outside_pixels);
+  el("channels").textContent = result.changed_channels.join(" · ") || "—";
+  el("footnote").textContent = scene
+    ? say("Synthetic "+resolution+" PNGs · The central 25% was open for edits.", resolution+" 실험용 PNG · 중앙의 25%는 변경 허용 영역입니다.")
+    : say("Local files · Coordinates begin at (0, 0) in the upper left.", "로컬 파일 · 왼쪽 위 좌표를 (0, 0)으로 셉니다.");
+  const matched = result.status === "pass";
+  const empty = result.status === "no_coverage";
+  const overflow = result.status === "overflow";
+  let title, message;
+  if (matched) {
+    title = say("Protected region matched", "보호 영역 일치");
+    message = say("All 483 comparison buckets match. Changes within the allowed mask do not affect this result.", "검사 칸 483개가 모두 일치합니다. 마스크 안에서 허용한 수정은 판정에서 제외합니다.");
+  } else if (empty) {
+    title = say("No protected pixels", "검사할 영역 없음");
+    message = say("The selection covers every pixel. Check the mask before drawing a conclusion.", "마스크가 화면 전체를 덮었습니다. 마스크 범위를 확인하세요.");
+  } else if (overflow) {
+    title = say("At least " + result.lower_bound + " changes", "최소 " + result.lower_bound + "곳 변경");
+    message = result.questions
+      ? say("The signals fit more than one set of coordinates. The two holders can resolve " + result.questions + " uncertain position(s).", "같은 신호를 만드는 좌표 조합이 여럿입니다. 양쪽이 모호한 " + result.questions + "곳만 더 확인하면 구분할 수 있습니다.")
+      : say("The search limit was reached. The complete set of positions is unresolved.", "탐색 한도에 도달했습니다. 전체 좌표를 확정할 수 없습니다.");
+  } else {
+    title = say(n + (n === 1 ? " pixel changed" : " pixels changed"), "보호 영역 " + n + "곳 변경");
+    message = result.answered
+      ? say("Paired answers resolved the ambiguous positions. The list includes every confirmed change.", "양쪽의 응답으로 모호한 위치를 판별했습니다. 확인된 전체 변경 좌표입니다.")
+      : say("Select a coordinate to trace its 21 checks. A ring marks a bucket only that pixel can explain.", "좌표를 선택하면 21개 검사 경로가 보입니다. 원으로 표시한 칸은 그 좌표만으로 설명됩니다.");
+  }
+  el("verdict").textContent = title;
+  el("detail").textContent = message;
+  el("resolve").hidden = !(scene && result.questions && samples[scene + "-left"]);
+  el("resolve").textContent = result.answered
+    ? say("View initial comparison", "최초 판정 보기")
+    : say("Compare two 92-byte answers", "92바이트 응답 두 개 확인");
+  renderPoints();
+  draw();
+}
+
+function renderPoints() {
+  el("points").replaceChildren();
+  el("points").hidden = !result.coordinates.length;
+  for (const [i, point] of result.coordinates.entries()) {
+    const button = document.createElement("button");
+    button.className = "row point";
+    button.setAttribute("aria-pressed", String(i === selected));
+    const coord = document.createElement("span");
+    const dot = document.createElement("i");
+    dot.style.background = palette(i);
+    coord.append(dot, "(" + point.join(", ") + ")");
+    const detail = document.createElement("small");
+    const pair = result.witnesses[i];
+    detail.textContent = pair ? "T" + pair[0] + " / B" + pair[1] : say("Answers", "추가 응답");
+    button.append(coord, detail);
+    button.onclick = () => {
+      selected = selected === i ? -1 : i;
+      Array.from(el("points").children).forEach((node, pos) =>
+        node.setAttribute("aria-pressed", String(pos === selected)));
+      draw();
+    };
+    el("points").append(button);
+  }
+}
+
+// Newton forward differences generate the same polynomial path from six digits.
+function pathFor([x, y]) {
+  let position = y * result.width + x;
+  const path = [];
+  for (let i = 0; i < 6; i++) {
+    path.push(position % 23);
+    position = Math.floor(position / 23);
+  }
+  while (path.length < 21) {
+    const [a,b,c,d,e,f] = path.slice(-6);
+    path.push((6*f - 15*e + 20*d - 15*c + 6*b - a + 23*40) % 23);
+  }
+  return path;
+}
+
+function draw() {
+  if (!result) return;
+  const canvas = el("plot");
+  const {width: w, height: h} = canvas.getBoundingClientRect();
+  const scale = Math.min(window.devicePixelRatio || 1, 3);
+  canvas.width = Math.round(w * scale);
+  canvas.height = Math.round(h * scale);
+  const ctx = canvas.getContext("2d");
+  ctx.scale(scale, scale);
+  ctx.font = "11px Consolas, monospace";
+  const title = mapMode ? say("Changed positions", "변경 위치") : say("21 checks × 23 buckets", "21개 검사 × 23칸");
+  el("chart-title").textContent = title;
+  canvas.setAttribute("aria-label", title + " · " + el("verdict").textContent);
+  el("map").setAttribute("aria-pressed", String(mapMode));
+  el("buckets").setAttribute("aria-pressed", String(!mapMode));
+  const dot = (x,y,r,color) => {
+    ctx.beginPath();
+    ctx.arc(x,y,r,0,2*Math.PI);
+    ctx.fillStyle = color;
+    ctx.fill();
+  };
+  const line = (x,y,xx,yy,color) => {
+    ctx.beginPath();
+    ctx.moveTo(x,y);
+    ctx.lineTo(xx,yy);
+    ctx.strokeStyle = color;
+    ctx.stroke();
+  };
+  const ring = (x,y,r,color) => {
+    ctx.beginPath();
+    ctx.arc(x,y,r,0,2*Math.PI);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+  };
+  if (mapMode) {
+    const factor = Math.min((w-26)/result.width, (h-35)/result.height);
+    const width = result.width * factor, height = result.height * factor;
+    const x0 = (w-width)/2, y0 = (h-height)/2;
+    ctx.strokeStyle = "#658b8b";
+    ctx.strokeRect(x0,y0,width,height);
+    for (let i=1;i<8;i++) {
+      const x=x0+width*i/8, y=y0+height*i/8;
+      line(x,y0,x,y0+height,"#224548");
+      line(x0,y,x0+width,y,"#224548");
+    }
+    if (scene) {
+      ctx.fillStyle = "#25474c";
+      ctx.fillRect(x0+width/4,y0+height/4,width/2,height/2);
+      ctx.fillStyle = "#c8e4dc";
+      ctx.textAlign = "center";
+      ctx.fillText(say("Allowed", "변경 허용"),w/2,h/2+4);
+    }
+    ctx.fillStyle="#bed0ce";
+    ctx.textAlign="left";
+    ctx.fillText("0, 0",x0,y0-6);
+    ctx.textAlign="right";
+    ctx.fillText((result.width-1)+", "+(result.height-1),x0+width,y0+height+14);
+    result.coordinates.forEach(([x,y],i) => {
+      const px = x0+(x+.5)*factor, py=y0+(y+.5)*factor;
+      if (i === selected) ring(px,py,9,palette(i));
+      dot(px,py,4,selected<0 || i===selected ? palette(i) : "#587b80");
+    });
+    el("explain").textContent = result.status === "overflow"
+      ? say("Unresolved locations are withheld.", "모호한 좌표는 지도에서 생략합니다.")
+      : say("Schematic view. Nearby pixels may overlap at this scale.", "위치 표시용 지도입니다. 가까운 픽셀은 겹쳐 보일 수 있습니다.");
+    return;
+  }
+  const x = i => 28 + i*(w-42)/20;
+  const y = i => 9 + i*(h-40)/22;
+  for (let t=0;t<21;t++) {
+    line(x(t),y(0),x(t),y(22),"#143437");
+    ctx.fillStyle = "#b6cdcc";
+    ctx.textAlign="center";
+    if (w>590 || t%4===0) ctx.fillText("T"+t,x(t),h-6);
+    for (let b=0;b<23;b++) {
+      if (t===0 && b%2===0) {
+        ctx.textAlign="right";
+        ctx.fillStyle = "#b6cdcc";
+        ctx.fillText(b,16,y(b)+4);
+      }
+      dot(x(t),y(b),1.5,"#416266");
+    }
+  }
+  const paths = result.coordinates.map(pathFor);
+  const active = selected >= 0 ? [selected] : paths.length<=4 ? paths.map((_,i)=>i) : [];
+  for (const i of active) {
+    ctx.beginPath();
+    paths[i].forEach((b,t) => ctx.lineTo(x(t),y(b)));
+    ctx.lineWidth = selected < 0 ? 1.25 : 2;
+    ctx.strokeStyle = palette(i) + (selected < 0 ? "80" : "cc");
+    ctx.stroke();
+  }
+  result.hits.forEach((hits,t) => hits.forEach(b => {
+    const owner = active.find(i=>paths[i][t]===b);
+    const color = owner !== undefined ? palette(owner) : selected>=0 ? "#647e80" : "#f2c988";
+    dot(x(t),y(b),owner !== undefined ? 3.8 : 3.2,color);
+  }));
+  for (const i of active) {
+    const witness = result.witnesses[i];
+    if (witness) ring(x(witness[0]),y(witness[1]),6.6,palette(i));
+  }
+  const changed = result.changed_buckets.reduce((a,b)=>a+b,0);
+  el("explain").textContent = say(changed+" / 483 buckets differ", "483칸 중 "+changed+"칸 다름")
+    + (selected < 0 ? say("  ·  T = check, B = bucket", "  ·  T = 검사 열, B = 칸 번호")
+    : "  ·  (" + result.coordinates[selected].join(", ") + ")");
+}
+
+function install(data, name) {
+  result = data;
+  selected = -1;
+  scene = name;
+  el("review").hidden = false;
+  el("save").hidden = false;
+  el("points").scrollTop = 0;
+  el("error").textContent = "";
+  redrawText();
+}
+
+function unpack(name) {
+  return Uint8Array.from(atob(samples[name]), value=>value.charCodeAt(0));
+}
+
+async function example(name, followUp) {
+  const request = ++requestId;
+  try {
+    const answers = followUp ? [unpack(name+"-left"), unpack(name+"-right")] : null;
+    const base = name === "four_16k" ? "baseline_16k" : "baseline";
+    const data = await ReceiptCodec.compare(unpack(base), unpack(name), answers);
+    if (request === requestId) install(data, name);
+  } catch (error) {
+    if (request === requestId) el("error").textContent = error.message;
+  }
+}
+
+async function readRecord(file, isAnswer) {
+  if (!file) throw new Error(say("Select both files.", "양쪽 파일을 모두 선택해 주세요."));
+  const max = isAnswer ? 1100 : 7880;
+  const suffix = isAnswer ? ".pma" : ".pmc";
+  if (!file.name.toLowerCase().endsWith(suffix) || file.size > max) {
+    throw new Error(say("Expected a record ending in ", "파일 형식을 확인하세요. ") + suffix);
+  }
+  return new Uint8Array(await file.arrayBuffer());
+}
+
+el("open").onclick = () => {
+  el("file-error").textContent = "";
+  for (const field of el("picker").querySelectorAll("input")) field.value = "";
+  el("picker").showModal();
+};
+el("cancel").onclick = () => el("picker").close();
+el("picker").onclose = () => { ++requestId; };
+el("compare").onclick = async () => {
+  const request = ++requestId;
+  el("compare").disabled = true;
+  try {
+    const first = el("first").files[0], second = el("second").files[0];
+    const a = el("answer1").files[0], b = el("answer2").files[0];
+    const pair = await Promise.all([readRecord(first,false), readRecord(second,false)]);
+    const answers = a || b ? await Promise.all([readRecord(a,true), readRecord(b,true)]) : null;
+    const data = await ReceiptCodec.compare(...pair, answers);
+    if (request === requestId) {
+      el("picker").close();
+      install(data, "");
+    }
+  } catch (error) {
+    if (request === requestId) el("file-error").textContent = error.message;
+  } finally {
+    el("compare").disabled = false;
+  }
+};
+el("lang").onclick = () => { ko = !ko; redrawText(); };
+el("buckets").onclick = () => { mapMode = false; draw(); };
+el("map").onclick = () => { mapMode = true; draw(); };
+el("resolve").onclick = () => example(scene, !result.answered);
+el("save").onclick = () => {
+  const data = { source:scene ? "synthetic/"+scene : "local", ...result };
+  const blob = new Blob([JSON.stringify(data,null,2)], {type:"application/json"});
+  const anchor = document.createElement("a");
+  anchor.href = URL.createObjectURL(blob);
+  anchor.download = "pngmaskcheck-result.json";
+  anchor.click();
+  setTimeout(() => URL.revokeObjectURL(anchor.href), 3000);
+};
+new ResizeObserver(draw).observe(el("plot"));
+redrawText();
+if (samples.four) example("four",false);
+</script>
+</body>
+</html>

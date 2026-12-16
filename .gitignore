@@ -6,3 +6,6 @@ dist/
 .venv/
 .ruff_cache/
 *.png
+*.key
+*.pmc
+*.pma
